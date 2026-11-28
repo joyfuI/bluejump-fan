@@ -12,14 +12,15 @@ const RouteComponent = () => {
   const { data, fetchNextPage, hasNextPage, isFetchingNextPage } = useClipQuery(
     '도끼',
     [
-      '도끼던지',
-      '도끼든',
-      '풍도끼',
+      /도끼던[지진]/g,
+      /도끼날[리린]/g,
+      /도끼[드든]/g,
       /나무\s?도끼/g,
       /돌\s?도끼/g,
       /다이아\s?도끼/g,
       '양날도끼',
       '손도끼',
+      '풍도끼',
       '도리도끼',
       /히든\s?도끼/g,
       /도끼\s?살인마/g,
