@@ -132,4 +132,5 @@ export const CLIPPERS: readonly string[] = [
   'UCCy2VQYOYlTRWwZWkTHvnEA', // 주식자브종누렁이
   'UCLmVZw9iXzwxhnEblduO9qg', // 블루점프 보관소
   'UCTnng36mUwoUS2tkSk292GA', // 금말이
+  'UCNM4IRHZoi2JY9vx8wHSBwQ', // 벌레의 묵시록
 ];
