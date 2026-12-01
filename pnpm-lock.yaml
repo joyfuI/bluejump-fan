@@ -218,6 +218,9 @@ importers:
       dayjs:
         specifier: ^1.11.23
         version: 1.11.23
+      hls.js:
+        specifier: ^1.7.4
+        version: 1.7.4
       lucide-react:
         specifier: ^1.80.0
         version: 1.80.0(@types/react@19.3.2)(react@19.3.1)
@@ -1914,6 +1917,9 @@ packages:
 
   highlight-words-core@2.0.0:
     resolution: {integrity: sha512-dKFj8EZQ8yvU9b/88WGZGwsFC0wmKk5wEVOL4D4POzASma8Gct9LvWax6gPpIzBIF+z8N0si3t1mxyYxOHmjhw==}
+
+  hls.js@1.7.4:
+    resolution: {integrity: sha512-3GlxGdPvT2YHvQYOt+yOzT/DEior/qJVNIylHA77kgeoBTdQQqi70GwefNEUmHQeNGyjC8U62+bruqW/Tpm+tg==}
 
   import-meta-resolve@4.2.0:
     resolution: {integrity: sha512-Iqv2fzaTQN28s/FwZAoFq0ZSs/7hMAHJVX+w8PZl3cY19Pxk6jFFalxQoIfW2826i/fDLXv8IiEZRIT0lDuWcg==}
@@ -4065,6 +4071,8 @@ snapshots:
       ocache: 0.3.1
 
   highlight-words-core@2.0.0: {}
+
+  hls.js@1.7.4: {}
 
   import-meta-resolve@4.2.0: {}
 
