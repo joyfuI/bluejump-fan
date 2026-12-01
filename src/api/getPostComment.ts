@@ -91,9 +91,16 @@ const getPostComment = (
   userId: string,
   postId: number,
   params?: GetPostCommentParams,
-) =>
-  fetchJson<GetPostCommentResponse>(
-    `https://api-channel-origin.sooplive.com/v1.1/channel/${userId}/post/${postId}/comment?page=${params?.page ?? 1}&perPage=30`,
+  signal?: AbortSignal,
+) => {
+  const query = new URLSearchParams({
+    page: params?.page?.toString() ?? '1',
+    perPage: '30',
+  });
+  return fetchJson<GetPostCommentResponse>(
+    `https://api-channel-origin.sooplive.com/v1.1/channel/${userId}/post/${postId}/comment?${query}`,
+    { signal },
   );
+};
 
 export default getPostComment;

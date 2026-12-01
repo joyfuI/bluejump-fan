@@ -7,20 +7,22 @@ export const Route = createFileRoute('/api/cafe-articles')({
         const requestUrl = new URL(request.url);
         const cafeId = requestUrl.searchParams.get('cafeId');
         const menuId = requestUrl.searchParams.get('menuId');
-        const page = requestUrl.searchParams.get('page');
-        const pageSize = requestUrl.searchParams.get('pageSize');
+        const page = requestUrl.searchParams.get('page') ?? '';
+        const pageSize = requestUrl.searchParams.get('pageSize') ?? '';
 
+        const query = new URLSearchParams({
+          page,
+          pageSize,
+          sortBy: 'TIME',
+          viewType: 'C',
+        });
         const res = await fetch(
-          `https://apis.naver.com/cafe-web/cafe-boardlist-api/v1/cafes/${cafeId}/menus/${menuId}/articles?page=${page}&pageSize=${pageSize}&sortBy=TIME&viewType=C`,
+          `https://apis.naver.com/cafe-web/cafe-boardlist-api/v1/cafes/${cafeId}/menus/${menuId}/articles?${query}`,
+          { signal: request.signal },
         );
-        const text = await res.text();
 
-        if (!res.ok) {
-          return Response.json(text, { status: res.status });
-        }
-
-        return new Response(text, {
-          status: 200,
+        return new Response(res.body, {
+          status: res.status,
           headers: {
             'Content-Type':
               res.headers.get('Content-Type') ?? 'application/json',

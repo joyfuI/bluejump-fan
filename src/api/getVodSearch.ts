@@ -92,9 +92,17 @@ export type GetVodSearchParams = {
 // 1분
 export const REVALIDATE = 60;
 
-const getVodSearch = (params?: GetVodSearchParams) =>
-  fetchJson<GetVodSearchResponse>(
-    `/api/vod-search?keyword=${encodeURIComponent(params?.keyword ?? '')}&page=${params?.page ?? 1}&limit=${params?.limit ?? 100}&scope=${params?.scope ?? 'title'}&term=${params?.term ?? '1month'}`,
-  );
+const getVodSearch = (params?: GetVodSearchParams, signal?: AbortSignal) => {
+  const query = new URLSearchParams({
+    keyword: encodeURIComponent(params?.keyword ?? ''),
+    page: params?.page?.toString() ?? '1',
+    limit: params?.limit?.toString() ?? '100',
+    scope: params?.scope ?? 'title',
+    term: params?.term ?? '1month',
+  });
+  return fetchJson<GetVodSearchResponse>(`/api/vod-search?${query}`, {
+    signal,
+  });
+};
 
 export default getVodSearch;

@@ -180,9 +180,20 @@ const getBoard = (
   userId: string,
   boardNumber?: number,
   params?: GetBoardParams,
-) =>
-  fetchJson<GetBoardResponse>(
-    `https://chapi.sooplive.com/api/${userId}/board/${boardNumber ?? ''}?per_page=20&field=title,contents,user_nick,user_id,hashtags&type=all&order_by=reg_date&board_number=${boardNumber ?? ''}&page=${params?.page ?? 1}`,
+  signal?: AbortSignal,
+) => {
+  const query = new URLSearchParams({
+    per_page: '20',
+    field: 'title,contents,user_nick,user_id,hashtags',
+    type: 'all',
+    order_by: 'reg_date',
+    board_number: boardNumber?.toString() ?? '',
+    page: params?.page?.toString() ?? '1',
+  });
+  return fetchJson<GetBoardResponse>(
+    `https://chapi.sooplive.com/api/${userId}/board/${boardNumber ?? ''}?${query}`,
+    { signal },
   );
+};
 
 export default getBoard;

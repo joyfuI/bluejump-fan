@@ -8,7 +8,7 @@ const useCalendarQuery = (params: GetCalendarParams) => {
   return useQueries({
     queries: MEMBERS.map((member) => ({
       queryKey: ['getCalendar', member.id, params],
-      queryFn: () => getCalendar(member.id, params),
+      queryFn: ({ signal }) => getCalendar(member.id, params, signal),
       staleTime: REVALIDATE * 1000,
       refetchInterval: REVALIDATE * 1000,
     })),

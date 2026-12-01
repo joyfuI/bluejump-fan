@@ -78,9 +78,10 @@ export type GetStationInfoResponse = {
 // 1분
 export const REVALIDATE = 60;
 
-const getStationInfo = (userId: string) =>
+const getStationInfo = (userId: string, signal?: AbortSignal) =>
   fetchJson<GetStationInfoResponse>(
     `https://api-channel.sooplive.com/v1.1/channel/${userId}/station`,
+    { signal },
   );
 
 export default getStationInfo;

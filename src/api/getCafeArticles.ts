@@ -67,9 +67,17 @@ const getCafeArticles = (
   cafeId: number,
   menuId: number,
   params?: GetCafeArticlesParams,
-) =>
-  fetchJson<GetCafeArticlesResponse>(
-    `/api/cafe-articles?cafeId=${cafeId}&menuId=${menuId}&page=${params?.page ?? 1}&pageSize=${params?.pageSize ?? 20}`,
-  );
+  signal?: AbortSignal,
+) => {
+  const query = new URLSearchParams({
+    cafeId: cafeId.toString(),
+    menuId: menuId.toString(),
+    page: params?.page?.toString() ?? '1',
+    pageSize: params?.pageSize?.toString() ?? '20',
+  });
+  return fetchJson<GetCafeArticlesResponse>(`/api/cafe-articles?${query}`, {
+    signal,
+  });
+};
 
 export default getCafeArticles;

@@ -14,7 +14,7 @@ const useCafeQuery = () => {
       }
       return member.cafe.menus.map((item) => ({
         queryKey: ['getCafeArticles', cafeId, item.id],
-        queryFn: () => getCafeArticles(cafeId, item.id),
+        queryFn: ({ signal }) => getCafeArticles(cafeId, item.id, undefined, signal),
         staleTime: REVALIDATE * 1000,
         refetchInterval: REVALIDATE * 1000,
       }));

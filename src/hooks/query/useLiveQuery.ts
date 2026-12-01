@@ -14,7 +14,7 @@ const useLiveQuery = () => {
   const results1 = useQueries({
     queries: MEMBERS.map((member) => ({
       queryKey: ['getStationInfo', member.id],
-      queryFn: () => getStationInfo(member.id),
+      queryFn: ({ signal }) => getStationInfo(member.id, signal),
       staleTime: STATION_INFO_REVALIDATE * 1000,
       refetchInterval: STATION_INFO_REVALIDATE * 1000,
     })),
@@ -22,7 +22,7 @@ const useLiveQuery = () => {
   const results2 = useQueries({
     queries: MEMBERS.map((member) => ({
       queryKey: ['getHomeBroad', member.id],
-      queryFn: () => getHomeBroad(member.id),
+      queryFn: ({ signal }) => getHomeBroad(member.id, signal),
       staleTime: HOME_BROAD_REVALIDATE * 1000,
       refetchInterval: HOME_BROAD_REVALIDATE * 1000,
     })),

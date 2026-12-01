@@ -21,15 +21,16 @@ export type GetHomeBroadResponse = {
 // 1분
 export const REVALIDATE = 60;
 
-const getHomeBroad = async (userId: string) => {
-  const response = await fetch(
+const getHomeBroad = async (userId: string, signal?: AbortSignal) => {
+  const res = await fetch(
     `https://api-channel.sooplive.com/v1.1/channel/${userId}/home/section/broad`,
+    { signal },
   );
-  if (!response.ok) {
-    throw new Error(response.statusText, { cause: response });
+  if (!res.ok) {
+    throw new Error(res.statusText, { cause: res });
   }
 
-  const body = await response.text();
+  const body = await res.text();
 
   // 정상 응답이지만 본문이 없으면 방송 중이 아님
   if (!body.trim()) {

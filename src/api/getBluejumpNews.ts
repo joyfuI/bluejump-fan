@@ -15,7 +15,9 @@ export type GetBluejumpNewsResponse = {
   }[];
 };
 
-const getBluejumpNews = () =>
-  fetchJson<GetBluejumpNewsResponse>('https://bluejump.co.kr/api/news');
+const getBluejumpNews = (signal?: AbortSignal) =>
+  fetchJson<GetBluejumpNewsResponse>('https://bluejump.co.kr/api/news', {
+    signal,
+  });
 
 export default getBluejumpNews;

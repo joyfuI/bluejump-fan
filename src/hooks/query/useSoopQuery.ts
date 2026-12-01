@@ -11,7 +11,8 @@ const useSoopQuery = (options?: UseSoopQueryOptions) => {
   return useQueries({
     queries: MEMBERS.map((member) => ({
       queryKey: ['getBoard', member.id],
-      queryFn: () => getBoard(member.id),
+      queryFn: ({ signal }) =>
+        getBoard(member.id, undefined, undefined, signal),
       staleTime: REVALIDATE * 1000,
       refetchInterval: REVALIDATE * 1000,
     })),

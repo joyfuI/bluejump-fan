@@ -9,7 +9,7 @@ const useReviewQuery = () => {
   return useQueries({
     queries: MEMBERS.map((member) => ({
       queryKey: ['getVodsReview', member.id],
-      queryFn: () => getVodsReview(member.id),
+      queryFn: ({ signal }) => getVodsReview(member.id, undefined, signal),
       staleTime: REVALIDATE * 1000,
       refetchInterval: REVALIDATE * 1000,
     })),

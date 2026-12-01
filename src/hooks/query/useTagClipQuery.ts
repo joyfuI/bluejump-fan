@@ -37,8 +37,8 @@ const useTagClipQuery = (keyword: string, ignoreUserIds: string[] = []) => {
 
   return useInfiniteQuery({
     queryKey: ['getVodSearchTag', keyword],
-    queryFn: ({ pageParam }) =>
-      getVodSearch({ keyword, page: pageParam, scope: 'tag' }),
+    queryFn: ({ pageParam, signal }) =>
+      getVodSearch({ keyword, page: pageParam, scope: 'tag' }, signal),
     initialPageParam: 1,
     getNextPageParam: (lastPage, _allPages, lastPageParam) =>
       lastPage.HAS_MORE_LIST ? lastPageParam + 1 : null,

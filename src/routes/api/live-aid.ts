@@ -5,15 +5,15 @@ export const Route = createFileRoute('/api/live-aid')({
     handlers: {
       POST: async ({ request }) => {
         const form = await request.formData();
-        const bid = form.get('bid') as string;
-        const bno = form.get('bno') as string;
+        const bid = form.get('bid')?.toString() ?? '';
+        const bno = form.get('bno')?.toString() ?? '';
 
         const res = await fetch(
           'https://live.sooplive.com/afreeca/player_live_api.php',
           {
             method: 'POST',
             body: new URLSearchParams({
-              bid: bid.trim(),
+              bid,
               bno,
               type: 'aid',
               player_type: 'html5',

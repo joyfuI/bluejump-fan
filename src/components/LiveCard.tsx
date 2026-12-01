@@ -56,7 +56,7 @@ const LiveCard = ({ data, mode }: LiveCardProps) => {
                 className="block aspect-video"
                 loading="lazy"
                 preview={false}
-                src={imageSrc}
+                src={imageSrc || undefined}
                 width={300}
               />
             </a>

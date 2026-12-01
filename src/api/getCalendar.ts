@@ -19,13 +19,24 @@ export type GetCalendarParams = { year?: number; month?: number };
 // 30분
 export const REVALIDATE = 1800;
 
-const getCalendar = (userId: string, params?: GetCalendarParams) => {
+const getCalendar = (
+  userId: string,
+  params?: GetCalendarParams,
+  signal?: AbortSignal,
+) => {
   const today = new Date();
   const year = params?.year ?? today.getFullYear();
   const month = params?.month ?? today.getMonth() + 1;
 
+  const query = new URLSearchParams({
+    view: 'month',
+    year: year.toString(),
+    month: month.toString(),
+    userId,
+  });
   return fetchJson<GetCalendarResponse>(
-    `https://api-channel.sooplive.com/v1.1/channel/${userId}/calendar?view=month&year=${year}&month=${month}&userId=${userId}`,
+    `https://api-channel.sooplive.com/v1.1/channel/${userId}/calendar?${query}`,
+    { signal },
   );
 };
 

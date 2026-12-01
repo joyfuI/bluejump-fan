@@ -50,7 +50,8 @@ const useClipQuery = (
 
   return useInfiniteQuery({
     queryKey: ['getVodSearch', keyword],
-    queryFn: ({ pageParam }) => getVodSearch({ keyword, page: pageParam }),
+    queryFn: ({ pageParam, signal }) =>
+      getVodSearch({ keyword, page: pageParam }, signal),
     initialPageParam: 1,
     getNextPageParam: (lastPage, _allPages, lastPageParam) =>
       lastPage.HAS_MORE_LIST ? lastPageParam + 1 : null,

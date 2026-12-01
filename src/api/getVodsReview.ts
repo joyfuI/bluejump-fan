@@ -92,9 +92,21 @@ export type GetVodsReviewParams = { page?: number };
 // 5분
 export const REVALIDATE = 300;
 
-const getVodsReview = (userId: string, params?: GetVodsReviewParams) =>
-  fetchJson<GetVodsReviewResponse>(
-    `https://chapi.sooplive.com/api/${userId}/vods/review?orderby=reg_date&page=${params?.page ?? 1}&field=title,contents,user_nick,user_id&per_page=60`,
+const getVodsReview = (
+  userId: string,
+  params?: GetVodsReviewParams,
+  signal?: AbortSignal,
+) => {
+  const query = new URLSearchParams({
+    orderby: 'reg_date',
+    page: params?.page?.toString() ?? '1',
+    field: 'title,contents,user_nick,user_id',
+    per_page: '60',
+  });
+  return fetchJson<GetVodsReviewResponse>(
+    `https://chapi.sooplive.com/api/${userId}/vods/review?${query}`,
+    { signal },
   );
+};
 
 export default getVodsReview;
