@@ -1,29 +1,43 @@
 import { createFileRoute } from '@tanstack/react-router';
-import { Button, Flex } from 'antd';
+import { Button, Flex, Switch } from 'antd';
 import { ExternalLink } from 'lucide-react';
+import { useState } from 'react';
 
 import LiveCard from '@/components/LiveCard';
 import { MEMBERS } from '@/data/constants';
 import useLiveQuery from '@/hooks/query/useLiveQuery';
 
 const RouteComponent = () => {
+  const [preview, setPreview] = useState(false);
+
   const { data } = useLiveQuery();
 
   return (
     <>
-      <Button
-        className="mb-4"
-        href={`https://soop-multi-view.netlify.app/${MEMBERS.map((member) => member.id).join('/')}`}
-        rel="noreferrer"
-        size="large"
-        target="_blank"
-        type="primary"
-      >
-        멀티뷰 열기 <ExternalLink size={16} />
-      </Button>
+      <Flex align="center" className="mb-4" gap="large">
+        <Button
+          href={`https://soop-multi-view.netlify.app/${MEMBERS.map((member) => member.id).join('/')}`}
+          rel="noreferrer"
+          size="large"
+          target="_blank"
+          type="primary"
+        >
+          멀티뷰 열기 <ExternalLink size={16} />
+        </Button>
+        <Switch
+          checked={preview}
+          checkedChildren="프리뷰"
+          onChange={setPreview}
+          unCheckedChildren="썸네일"
+        />
+      </Flex>
       <Flex gap="small" wrap>
         {data.map((item, index) => (
-          <LiveCard data={item} key={item.station?.stationNo ?? index} />
+          <LiveCard
+            data={item}
+            key={item.station?.stationNo ?? index}
+            mode={preview ? 'preview' : 'thumbnail'}
+          />
         ))}
       </Flex>
     </>

@@ -4,16 +4,25 @@ import { useEffect, useState } from 'react';
 
 import type { GetHomeBroadResponse } from '@/api/getHomeBroad';
 import type { GetStationInfoResponse } from '@/api/getStationInfo';
+import HlsPlayer from '@/components/HlsPlayer';
+import useLivePreviewQuery from '@/hooks/query/useLivePreviewQuery';
 import useInterval from '@/hooks/useInterval';
 
 export type LiveCardProps = {
   data: Partial<GetStationInfoResponse> & {
     broad: GetHomeBroadResponse | null;
   };
+  mode?: 'thumbnail' | 'preview';
 };
 
-const LiveCard = ({ data }: LiveCardProps) => {
+const LiveCard = ({ data, mode }: LiveCardProps) => {
   const [imageSrc, setImageSrc] = useState('');
+
+  const isPreview = mode === 'preview';
+  const { data: videoSrc } = useLivePreviewQuery(
+    isPreview ? data.station?.userId : undefined,
+    data.broad?.broadNo,
+  );
 
   useEffect(() => {
     if (data.broad?.broadNo) {
@@ -22,7 +31,7 @@ const LiveCard = ({ data }: LiveCardProps) => {
   }, [data.broad?.broadNo]);
 
   useInterval(() => {
-    if (data.broad?.broadNo) {
+    if (!isPreview && data.broad?.broadNo) {
       setImageSrc(
         `https://liveimg.sooplive.com/h/${data.broad.broadNo}.webp?t=${Date.now()}`,
       );
@@ -32,22 +41,26 @@ const LiveCard = ({ data }: LiveCardProps) => {
   return (
     <Card
       cover={
-        data.station?.userId && data.broad?.broadTitle && imageSrc ? (
-          <a
-            className="overflow-hidden"
-            href={`https://play.sooplive.com/${data.station.userId}`}
-            rel="noreferrer"
-            target="_blank"
-          >
-            <Image
-              alt={data.broad.broadTitle}
-              className="block aspect-video"
-              loading="lazy"
-              preview={false}
-              src={imageSrc}
-              width={300}
-            />
-          </a>
+        data.station?.userId && data.broad?.broadTitle ? (
+          isPreview ? (
+            <HlsPlayer poster={imageSrc} src={videoSrc} />
+          ) : (
+            <a
+              className="overflow-hidden"
+              href={`https://play.sooplive.com/${data.station.userId}`}
+              rel="noreferrer"
+              target="_blank"
+            >
+              <Image
+                alt={data.broad.broadTitle}
+                className="block aspect-video"
+                loading="lazy"
+                preview={false}
+                src={imageSrc}
+                width={300}
+              />
+            </a>
+          )
         ) : (
           <Empty
             className="m-0 content-center aspect-video"
@@ -56,7 +69,11 @@ const LiveCard = ({ data }: LiveCardProps) => {
         )
       }
       styles={{
-        root: { display: 'flex', width: 300, flexDirection: 'column' },
+        root: {
+          display: 'flex',
+          width: isPreview ? 450 : 300,
+          flexDirection: 'column',
+        },
         actions: { marginTop: 'auto' },
       }}
     >

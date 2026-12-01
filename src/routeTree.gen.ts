@@ -21,6 +21,7 @@ import { Route as DefaultLayoutMusicbookRouteImport } from './routes/_defaultLay
 import { Route as DefaultLayoutSoopRouteImport } from './routes/_defaultLayout/soop'
 import { Route as DefaultLayoutVodRouteImport } from './routes/_defaultLayout/vod'
 import { Route as ApiCafeArticlesRouteImport } from './routes/api/cafe-articles'
+import { Route as ApiLiveAidRouteImport } from './routes/api/live-aid'
 import { Route as ApiVodSearchRouteImport } from './routes/api/vod-search'
 import { Route as ToolsSoopVodPlaybackInfoPopupRouteImport } from './routes/tools/soop-vod-playback-info-popup'
 import { Route as ToolsSoopcommentRouteImport } from './routes/tools/soopcomment'
@@ -42,6 +43,7 @@ import { Route as DefaultLayoutMusicbookHarohaRouteImport } from './routes/_defa
 import { Route as DefaultLayoutMusicbookMarronieRouteImport } from './routes/_defaultLayout/musicbook/marronie'
 import { Route as DefaultLayoutMusicbookOverlapRouteImport } from './routes/_defaultLayout/musicbook/overlap'
 import { Route as DefaultLayoutMusicbookYangdokiRouteImport } from './routes/_defaultLayout/musicbook/yangdoki'
+import { Route as ApiLiveStreamBroadNoRouteImport } from './routes/api/live-stream.$broadNo'
 import { Route as ToolsSoopthumbnailIndexRouteImport } from './routes/tools/soopthumbnail/index'
 import { Route as ToolsSoopthumbnail9mogu9RouteImport } from './routes/tools/soopthumbnail/9mogu9'
 import { Route as ToolsSoopthumbnailDlsn9911RouteImport } from './routes/tools/soopthumbnail/dlsn9911'
@@ -104,6 +106,11 @@ const DefaultLayoutVodRoute = DefaultLayoutVodRouteImport.update({
 const ApiCafeArticlesRoute = ApiCafeArticlesRouteImport.update({
   id: '/api/cafe-articles',
   path: '/api/cafe-articles',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiLiveAidRoute = ApiLiveAidRouteImport.update({
+  id: '/api/live-aid',
+  path: '/api/live-aid',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiVodSearchRoute = ApiVodSearchRouteImport.update({
@@ -224,6 +231,11 @@ const DefaultLayoutMusicbookYangdokiRoute =
     path: '/yangdoki',
     getParentRoute: () => DefaultLayoutMusicbookRoute,
   } as any)
+const ApiLiveStreamBroadNoRoute = ApiLiveStreamBroadNoRouteImport.update({
+  id: '/api/live-stream/$broadNo',
+  path: '/api/live-stream/$broadNo',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ToolsSoopthumbnailIndexRoute = ToolsSoopthumbnailIndexRouteImport.update({
   id: '/tools/soopthumbnail/',
   path: '/tools/soopthumbnail/',
@@ -260,6 +272,7 @@ export interface FileRoutesByFullPath {
   '/soop': typeof DefaultLayoutSoopRoute
   '/vod': typeof DefaultLayoutVodRoute
   '/api/cafe-articles': typeof ApiCafeArticlesRoute
+  '/api/live-aid': typeof ApiLiveAidRoute
   '/api/vod-search': typeof ApiVodSearchRoute
   '/tools/soop-vod-playback-info-popup': typeof ToolsSoopVodPlaybackInfoPopupRoute
   '/tools/soopcomment': typeof ToolsSoopcommentRoute
@@ -279,6 +292,7 @@ export interface FileRoutesByFullPath {
   '/musicbook/marronie': typeof DefaultLayoutMusicbookMarronieRoute
   '/musicbook/overlap': typeof DefaultLayoutMusicbookOverlapRoute
   '/musicbook/yangdoki': typeof DefaultLayoutMusicbookYangdokiRoute
+  '/api/live-stream/$broadNo': typeof ApiLiveStreamBroadNoRoute
   '/tools/soopthumbnail/9mogu9': typeof ToolsSoopthumbnail9mogu9Route
   '/tools/soopthumbnail/dlsn9911': typeof ToolsSoopthumbnailDlsn9911Route
   '/tools/soopthumbnail/haroha': typeof ToolsSoopthumbnailHarohaRoute
@@ -295,6 +309,7 @@ export interface FileRoutesByTo {
   '/soop': typeof DefaultLayoutSoopRoute
   '/vod': typeof DefaultLayoutVodRoute
   '/api/cafe-articles': typeof ApiCafeArticlesRoute
+  '/api/live-aid': typeof ApiLiveAidRoute
   '/api/vod-search': typeof ApiVodSearchRoute
   '/tools/soop-vod-playback-info-popup': typeof ToolsSoopVodPlaybackInfoPopupRoute
   '/tools/soopcomment': typeof ToolsSoopcommentRoute
@@ -315,6 +330,7 @@ export interface FileRoutesByTo {
   '/musicbook/marronie': typeof DefaultLayoutMusicbookMarronieRoute
   '/musicbook/overlap': typeof DefaultLayoutMusicbookOverlapRoute
   '/musicbook/yangdoki': typeof DefaultLayoutMusicbookYangdokiRoute
+  '/api/live-stream/$broadNo': typeof ApiLiveStreamBroadNoRoute
   '/tools/soopthumbnail/9mogu9': typeof ToolsSoopthumbnail9mogu9Route
   '/tools/soopthumbnail/dlsn9911': typeof ToolsSoopthumbnailDlsn9911Route
   '/tools/soopthumbnail/haroha': typeof ToolsSoopthumbnailHarohaRoute
@@ -335,6 +351,7 @@ export interface FileRoutesById {
   '/_defaultLayout/soop': typeof DefaultLayoutSoopRoute
   '/_defaultLayout/vod': typeof DefaultLayoutVodRoute
   '/api/cafe-articles': typeof ApiCafeArticlesRoute
+  '/api/live-aid': typeof ApiLiveAidRoute
   '/api/vod-search': typeof ApiVodSearchRoute
   '/tools/soop-vod-playback-info-popup': typeof ToolsSoopVodPlaybackInfoPopupRoute
   '/tools/soopcomment': typeof ToolsSoopcommentRoute
@@ -355,6 +372,7 @@ export interface FileRoutesById {
   '/_defaultLayout/musicbook/marronie': typeof DefaultLayoutMusicbookMarronieRoute
   '/_defaultLayout/musicbook/overlap': typeof DefaultLayoutMusicbookOverlapRoute
   '/_defaultLayout/musicbook/yangdoki': typeof DefaultLayoutMusicbookYangdokiRoute
+  '/api/live-stream/$broadNo': typeof ApiLiveStreamBroadNoRoute
   '/tools/soopthumbnail/9mogu9': typeof ToolsSoopthumbnail9mogu9Route
   '/tools/soopthumbnail/dlsn9911': typeof ToolsSoopthumbnailDlsn9911Route
   '/tools/soopthumbnail/haroha': typeof ToolsSoopthumbnailHarohaRoute
@@ -376,6 +394,7 @@ export interface FileRouteTypes {
     | '/soop'
     | '/vod'
     | '/api/cafe-articles'
+    | '/api/live-aid'
     | '/api/vod-search'
     | '/tools/soop-vod-playback-info-popup'
     | '/tools/soopcomment'
@@ -395,6 +414,7 @@ export interface FileRouteTypes {
     | '/musicbook/marronie'
     | '/musicbook/overlap'
     | '/musicbook/yangdoki'
+    | '/api/live-stream/$broadNo'
     | '/tools/soopthumbnail/9mogu9'
     | '/tools/soopthumbnail/dlsn9911'
     | '/tools/soopthumbnail/haroha'
@@ -411,6 +431,7 @@ export interface FileRouteTypes {
     | '/soop'
     | '/vod'
     | '/api/cafe-articles'
+    | '/api/live-aid'
     | '/api/vod-search'
     | '/tools/soop-vod-playback-info-popup'
     | '/tools/soopcomment'
@@ -431,6 +452,7 @@ export interface FileRouteTypes {
     | '/musicbook/marronie'
     | '/musicbook/overlap'
     | '/musicbook/yangdoki'
+    | '/api/live-stream/$broadNo'
     | '/tools/soopthumbnail/9mogu9'
     | '/tools/soopthumbnail/dlsn9911'
     | '/tools/soopthumbnail/haroha'
@@ -450,6 +472,7 @@ export interface FileRouteTypes {
     | '/_defaultLayout/soop'
     | '/_defaultLayout/vod'
     | '/api/cafe-articles'
+    | '/api/live-aid'
     | '/api/vod-search'
     | '/tools/soop-vod-playback-info-popup'
     | '/tools/soopcomment'
@@ -470,6 +493,7 @@ export interface FileRouteTypes {
     | '/_defaultLayout/musicbook/marronie'
     | '/_defaultLayout/musicbook/overlap'
     | '/_defaultLayout/musicbook/yangdoki'
+    | '/api/live-stream/$broadNo'
     | '/tools/soopthumbnail/9mogu9'
     | '/tools/soopthumbnail/dlsn9911'
     | '/tools/soopthumbnail/haroha'
@@ -482,11 +506,13 @@ export interface RootRouteChildren {
   DefaultLayoutRoute: typeof DefaultLayoutRouteWithChildren
   BluejumpNewsDotxmlRoute: typeof BluejumpNewsDotxmlRoute
   ApiCafeArticlesRoute: typeof ApiCafeArticlesRoute
+  ApiLiveAidRoute: typeof ApiLiveAidRoute
   ApiVodSearchRoute: typeof ApiVodSearchRoute
   ToolsSoopVodPlaybackInfoPopupRoute: typeof ToolsSoopVodPlaybackInfoPopupRoute
   ToolsSoopcommentRoute: typeof ToolsSoopcommentRoute
   ToolsSoopupRoute: typeof ToolsSoopupRoute
   ToolsTopfanattendanceRoute: typeof ToolsTopfanattendanceRoute
+  ApiLiveStreamBroadNoRoute: typeof ApiLiveStreamBroadNoRoute
   ToolsSoopthumbnail9mogu9Route: typeof ToolsSoopthumbnail9mogu9Route
   ToolsSoopthumbnailDlsn9911Route: typeof ToolsSoopthumbnailDlsn9911Route
   ToolsSoopthumbnailHarohaRoute: typeof ToolsSoopthumbnailHarohaRoute
@@ -577,6 +603,13 @@ declare module '@tanstack/react-router' {
       path: '/api/cafe-articles'
       fullPath: '/api/cafe-articles'
       preLoaderRoute: typeof ApiCafeArticlesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/live-aid': {
+      id: '/api/live-aid'
+      path: '/api/live-aid'
+      fullPath: '/api/live-aid'
+      preLoaderRoute: typeof ApiLiveAidRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/vod-search': {
@@ -726,6 +759,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DefaultLayoutMusicbookYangdokiRouteImport
       parentRoute: typeof DefaultLayoutMusicbookRoute
     }
+    '/api/live-stream/$broadNo': {
+      id: '/api/live-stream/$broadNo'
+      path: '/api/live-stream/$broadNo'
+      fullPath: '/api/live-stream/$broadNo'
+      preLoaderRoute: typeof ApiLiveStreamBroadNoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/tools/soopthumbnail/': {
       id: '/tools/soopthumbnail/'
       path: '/tools/soopthumbnail'
@@ -842,11 +882,13 @@ const rootRouteChildren: RootRouteChildren = {
   DefaultLayoutRoute: DefaultLayoutRouteWithChildren,
   BluejumpNewsDotxmlRoute: BluejumpNewsDotxmlRoute,
   ApiCafeArticlesRoute: ApiCafeArticlesRoute,
+  ApiLiveAidRoute: ApiLiveAidRoute,
   ApiVodSearchRoute: ApiVodSearchRoute,
   ToolsSoopVodPlaybackInfoPopupRoute: ToolsSoopVodPlaybackInfoPopupRoute,
   ToolsSoopcommentRoute: ToolsSoopcommentRoute,
   ToolsSoopupRoute: ToolsSoopupRoute,
   ToolsTopfanattendanceRoute: ToolsTopfanattendanceRoute,
+  ApiLiveStreamBroadNoRoute: ApiLiveStreamBroadNoRoute,
   ToolsSoopthumbnail9mogu9Route: ToolsSoopthumbnail9mogu9Route,
   ToolsSoopthumbnailDlsn9911Route: ToolsSoopthumbnailDlsn9911Route,
   ToolsSoopthumbnailHarohaRoute: ToolsSoopthumbnailHarohaRoute,

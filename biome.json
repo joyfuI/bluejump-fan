@@ -21,7 +21,8 @@
     "domains": { "react": "all" },
     "rules": {
       "preset": "recommended",
-      "style": { "useComponentExportOnlyModules": "off" }
+      "style": { "useComponentExportOnlyModules": "off" },
+      "a11y": { "useMediaCaption": "off" }
     }
   },
   "assist": {
