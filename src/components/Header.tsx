@@ -189,7 +189,7 @@ const Header = () => {
   });
 
   return (
-    <Layout.Header className="flex items-center gap-12">
+    <Layout.Header className="flex sticky top-0 z-1 items-center gap-12">
       <Link to="/">
         <Typography.Title className="m-0 text-white" level={4}>
           블루점프 팬사이트
