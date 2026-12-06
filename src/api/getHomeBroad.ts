@@ -18,9 +18,6 @@ export type GetHomeBroadResponse = {
   autoHashTags: string[];
 };
 
-// 1분
-export const REVALIDATE = 60;
-
 const getHomeBroad = async (userId: string, signal?: AbortSignal) => {
   const res = await fetch(
     `https://api-channel.sooplive.com/v1.1/channel/${userId}/home/section/broad`,

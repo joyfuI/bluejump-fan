@@ -22,7 +22,8 @@ const showNotificationOnce = async (
   broad: GetHomeBroadResponse,
   nick: string,
 ) => {
-  const lockName = `notification:${broad.userId}`;
+  const userId = broad.userId;
+  const lockName = `notification:${userId}`;
   const broadNo = broad.broadNo.toString();
 
   const notify = async () => {
@@ -30,14 +31,14 @@ const showNotificationOnce = async (
       return;
     }
 
-    const url = `https://play.sooplive.com/${broad.userId}`;
+    const url = `https://play.sooplive.com/${userId}`;
     const title = `${nick}님 방송 시작`;
     const options = {
       body: broad.broadTitle,
       data: { url },
       renotify: true,
       requireInteraction: true,
-      tag: broad.userId,
+      tag: userId,
       timestamp: new Date(broad.broadStart).getTime(),
     } satisfies ExtendedNotificationOptions;
 
@@ -73,7 +74,9 @@ const NotificationMonitor = () => {
   const results = useQueries({
     queries: MEMBERS.map((member) => ({
       queryKey: ['getHomeBroad', member.id],
-      queryFn: enabled ? () => getHomeBroad(member.id) : skipToken,
+      queryFn: enabled
+        ? ({ signal }) => getHomeBroad(member.id, signal)
+        : skipToken,
       refetchInterval: 10000,
       refetchIntervalInBackground: true,
     })),

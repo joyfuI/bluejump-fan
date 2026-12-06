@@ -2,16 +2,13 @@ import { Avatar, Card, Empty, Image, Typography } from 'antd';
 import dayjs from 'dayjs';
 import { useEffect, useState } from 'react';
 
-import type { GetHomeBroadResponse } from '@/api/getHomeBroad';
-import type { GetStationInfoResponse } from '@/api/getStationInfo';
+import type { GetStationResponse } from '@/api/getStation';
 import HlsPlayer from '@/components/HlsPlayer';
 import useLivePreviewQuery from '@/hooks/query/useLivePreviewQuery';
 import useInterval from '@/hooks/useInterval';
 
 export type LiveCardProps = {
-  data: Partial<GetStationInfoResponse> & {
-    broad: GetHomeBroadResponse | null;
-  };
+  data: GetStationResponse;
   mode?: 'thumbnail' | 'preview';
 };
 
@@ -20,20 +17,20 @@ const LiveCard = ({ data, mode }: LiveCardProps) => {
 
   const isPreview = mode === 'preview';
   const { data: videoSrc } = useLivePreviewQuery(
-    isPreview ? data.station?.userId : undefined,
-    data.broad?.broadNo,
+    data.station.user_id,
+    isPreview ? data.broad?.broad_no : undefined,
   );
 
   useEffect(() => {
-    if (data.broad?.broadNo) {
-      setImageSrc(`https://liveimg.sooplive.com/h/${data.broad.broadNo}.webp`);
+    if (data.broad?.broad_no) {
+      setImageSrc(`https://liveimg.sooplive.com/h/${data.broad.broad_no}.webp`);
     }
-  }, [data.broad?.broadNo]);
+  }, [data.broad?.broad_no]);
 
   useInterval(() => {
-    if (!isPreview && data.broad?.broadNo) {
+    if (!isPreview && data.broad?.broad_no) {
       setImageSrc(
-        `https://liveimg.sooplive.com/h/${data.broad.broadNo}.webp?t=${Date.now()}`,
+        `https://liveimg.sooplive.com/h/${data.broad.broad_no}.webp?t=${Date.now()}`,
       );
     }
   }, 10000);
@@ -41,18 +38,18 @@ const LiveCard = ({ data, mode }: LiveCardProps) => {
   return (
     <Card
       cover={
-        data.station?.userId && data.broad?.broadTitle ? (
+        data.broad ? (
           isPreview ? (
             <HlsPlayer poster={imageSrc} src={videoSrc} />
           ) : (
             <a
               className="overflow-hidden"
-              href={`https://play.sooplive.com/${data.station.userId}`}
+              href={`https://play.sooplive.com/${data.station.user_id}`}
               rel="noreferrer"
               target="_blank"
             >
               <Image
-                alt={data.broad.broadTitle}
+                alt={data.broad.broad_title}
                 className="block aspect-video"
                 loading="lazy"
                 preview={false}
@@ -81,22 +78,22 @@ const LiveCard = ({ data, mode }: LiveCardProps) => {
         avatar={
           <a
             className="text-current"
-            href={`https://www.sooplive.com/station/${data.station?.userId ?? ''}`}
+            href={`https://www.sooplive.com/station/${data.station.user_id}`}
             rel="noreferrer"
             target="_blank"
           >
-            <Avatar src={data.station?.profileImage} />
+            <Avatar src={data.profile_image} />
           </a>
         }
         description={
-          data.station?.userId && data.broad?.broadTitle ? (
+          data.broad ? (
             <a
               className="text-current"
-              href={`https://play.sooplive.com/${data.station.userId}`}
+              href={`https://play.sooplive.com/${data.station.user_id}`}
               rel="noreferrer"
               target="_blank"
             >
-              {data.broad.broadTitle}
+              {data.broad.broad_title}
             </a>
           ) : (
             '방송 중이 아닙니다.'
@@ -105,17 +102,20 @@ const LiveCard = ({ data, mode }: LiveCardProps) => {
         title={
           <a
             className="text-current"
-            href={`https://www.sooplive.com/station/${data.station?.userId ?? ''}`}
+            href={`https://www.sooplive.com/station/${data.station.user_id}`}
             rel="noreferrer"
             target="_blank"
           >
-            {data.station?.userNick}
+            {data.station.user_nick}
           </a>
         }
       />
-      {data.broad?.broadStart ? (
+      {data.broad ? (
         <Typography.Text className="block mt-3 text-right" type="warning">
-          방송시작: {dayjs(data.broad.broadStart).format('L LTS')}
+          방송시작:{' '}
+          {dayjs(data.station.broad_start, 'YYYY-MM-DD HH:mm:ss').format(
+            'L LTS',
+          )}
         </Typography.Text>
       ) : null}
     </Card>

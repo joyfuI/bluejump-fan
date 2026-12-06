@@ -32,13 +32,15 @@ const RouteComponent = () => {
         />
       </Flex>
       <Flex gap="small" wrap>
-        {data.map((item, index) => (
-          <LiveCard
-            data={item}
-            key={item.station?.stationNo ?? index}
-            mode={preview ? 'preview' : 'thumbnail'}
-          />
-        ))}
+        {data.map((item) =>
+          item ? (
+            <LiveCard
+              data={item}
+              key={item.station.station_no}
+              mode={preview ? 'preview' : 'thumbnail'}
+            />
+          ) : null,
+        )}
       </Flex>
     </>
   );

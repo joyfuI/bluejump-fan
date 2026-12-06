@@ -3,7 +3,7 @@ import { skipToken, useQuery } from '@tanstack/react-query';
 import getLiveStream from '@/api/getLiveStream';
 import postLiveAid from '@/api/postLiveAid';
 
-const useLivePreviewQuery = (userId?: string, broadNo?: number) => {
+const useLivePreviewQuery = (userId: string, broadNo?: number) => {
   return useQuery({
     queryKey: ['livePreview', userId, broadNo],
     queryFn:
