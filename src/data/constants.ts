@@ -32,10 +32,7 @@ export const MEMBERS = [
       url: 'https://cafe.naver.com/geumpeltown',
       id: 31181423,
       name: '금펠다운',
-      menus: [
-        { id: 19, name: '금언' },
-        { id: 85, name: '팬심후기' },
-      ],
+      menus: [{ id: 19, name: '금언' }],
     },
     color: '#f7394f',
   },
