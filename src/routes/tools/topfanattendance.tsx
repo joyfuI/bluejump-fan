@@ -78,12 +78,7 @@ type Fan = TopFan & {
   message: { text: string; sequence: number } | null;
 };
 type Phase =
-  | 'idle'
-  | 'loading'
-  | 'connecting'
-  | 'connected'
-  | 'reconnecting'
-  | 'ended';
+  'idle' | 'loading' | 'connecting' | 'connected' | 'reconnecting' | 'ended';
 
 const DEFAULT_AVATAR =
   'https://profile.img.sooplive.com/LOGO/default_avatar.jpg';

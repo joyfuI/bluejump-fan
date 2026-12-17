@@ -1511,10 +1511,7 @@ export const ThumbnailDownloadButton = ({
 );
 
 type CharacterResizeHandle =
-  | 'bottom-left'
-  | 'bottom-right'
-  | 'top-left'
-  | 'top-right';
+  'bottom-left' | 'bottom-right' | 'top-left' | 'top-right';
 
 type CharacterInteractionBase = {
   startBox: ImageBox;
