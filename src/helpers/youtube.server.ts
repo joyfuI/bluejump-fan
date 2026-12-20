@@ -110,15 +110,26 @@ const getYoutubeChannelCards = async (
   ).flatMap((data) => data.items);
 
   // playlistItems.list로 채널별 uploads playlist에서 마지막 영상 가져오기
-  const items = await Promise.all(
-    channelItems.map(async (channelItem) => {
-      const data = await getPlaylistItems(
-        apiKey,
-        channelItem.contentDetails.relatedPlaylists.uploads,
-      );
-      return { ...channelItem, playlistItems: data };
-    }),
-  );
+  const items = (
+    await Promise.all(
+      channelItems.map(async (channelItem) => {
+        try {
+          const playlistItems = await getPlaylistItems(
+            apiKey,
+            channelItem.contentDetails.relatedPlaylists.uploads,
+          );
+          return { ...channelItem, playlistItems };
+        } catch (error) {
+          console.warn('[clipper] YouTube 재생목록 조회 실패', {
+            channelId: channelItem.id,
+            channelTitle: channelItem.snippet.title,
+            cause: error instanceof Error ? error.cause : undefined,
+          });
+          return null;
+        }
+      }),
+    )
+  ).filter((item) => item !== null);
 
   const cards: YoutubeChannelCard[] = items.map((item) => ({
     id: item.id,
