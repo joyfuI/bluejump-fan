@@ -132,4 +132,5 @@ export const CLIPPERS: readonly string[] = [
   'UCpIsBcBL4OhQXukcxDUA-sg', // 부부젤라띠
   'UC2osi7Hhb6B6IXv-LSWKJjw', // 숲하이
   'UCNrMbACtXvtzhB_v0g6vAKQ', // 뱁새b
+  'UC1ADbxYimVhxKIEBkSo3cKw', // 양두마리
 ];
