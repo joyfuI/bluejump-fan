@@ -9,6 +9,3 @@ permissions:
     skills: [ react-router, router-query ]
   "@tanstack/react-start":
     skills: [ react-start ]
-skills:
-  dirs:
-    - .agents/skills
