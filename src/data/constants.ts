@@ -133,4 +133,5 @@ export const CLIPPERS: readonly string[] = [
   'UC2osi7Hhb6B6IXv-LSWKJjw', // 숲하이
   'UCNrMbACtXvtzhB_v0g6vAKQ', // 뱁새b
   'UC1ADbxYimVhxKIEBkSo3cKw', // 양두마리
+  'UC_PQMU3SKeNWsNH3NAL5JUA', // 블루공방
 ];
