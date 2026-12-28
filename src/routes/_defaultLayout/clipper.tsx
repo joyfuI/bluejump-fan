@@ -4,7 +4,6 @@ import { useEffect, useRef } from 'react';
 
 import Accordion from '@/components/Accordion';
 import ClipperCard from '@/components/ClipperCard';
-import FilterButton from '@/components/FilterButton';
 import useClipperQuery from '@/hooks/query/useClipperQuery';
 
 const RouteComponent = () => {
@@ -26,7 +25,7 @@ const RouteComponent = () => {
         title={
           <>
             <a
-              href="https://cafe.naver.com/bluejumpofficial/1769"
+              href="https://toppyng.com/#/group/bluejump/guideline"
               rel="noreferrer"
               target="_blank"
             >
@@ -54,7 +53,6 @@ const RouteComponent = () => {
           <ClipperCard data={item} key={item.id} />
         ))}
       </Flex>
-      <FilterButton />
     </>
   );
 };
