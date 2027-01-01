@@ -57,7 +57,9 @@ test('팝업 버튼은 신고 버튼의 고정 폭 래퍼 바깥에 한 번만 �
   player.state.videos = [{ clientWidth: 1280, clientHeight: 720 }];
   const controls = {
     children: [],
+    querySelector: player.document.querySelector,
     prepend(element) {
+      element.parentNode = this;
       this.children.unshift(element);
       player.elements.set(`#${element.id}`, element);
     },
@@ -68,15 +70,16 @@ test('팝업 버튼은 신고 버튼의 고정 폭 래퍼 바깥에 한 번만 �
       selector === '.watch-video--flag-container' ? controls : null,
   });
   player.document.createElement = () => ({
+    ownerDocument: player.document,
     style: {},
     children: [],
     setAttribute() {},
     addEventListener() {},
+    querySelectorAll() {
+      return this.children;
+    },
     appendChild(element) {
-      const previous = this.children.at(-1);
-      if (previous) previous.nextElementSibling = element;
       this.children.push(element);
-      player.elements.set(`#${element.id}`, element);
     },
   });
   player.state.onMutation();

@@ -1,8 +1,7 @@
 /**
  * SOOP 재생정보 팝업 맥락 (동작을 바꾸면 이 주석도 갱신):
- * - public/userscript/의 soop-vod-playback-info-popup.user.js와
- *   netflix-playback-info-popup.user.js는 각 서비스에서 별도로 설치·실행된다.
- *   npm 모듈을 공유하지 않으므로 송수신 메시지와 표시 디자인은 세 파일을 함께 맞춘다.
+ * - public/userscript/의 SOOP VOD, Netflix, YouTube 스크립트는 각각 설치·실행된다.
+ *   npm 모듈을 공유하지 않으므로 송수신 메시지와 표시 디자인을 함께 맞춘다.
  * - 송신 관리 창을 닫으면 송신도 종료하지만, 같은 탭에서는 sessionStorage로 연결코드를 유지한다.
  *   새로고침 후 관리 창을 다시 열면 기존 OBS URL로 재연결된다.
  *   재발급은 저장된 코드를 삭제하고 원본 페이지를 새로고침하며, 이후 OBS URL을 갱신해야 한다.
@@ -429,8 +428,8 @@ const ConnectionForm = () => {
       <section className="mx-auto w-full max-w-2xl rounded-xl border border-zinc-800 bg-zinc-900 p-5">
         <h1 className="text-xl font-semibold">OTT 재생정보 팝업</h1>
         <p className="mt-2 text-sm text-zinc-400">
-          SOOP VOD 또는 Netflix에서 외부연결 팝업을 열고, 표시된 연결코드를
-          입력하세요.
+          SOOP VOD, Netflix 또는 YouTube에서 외부연결 팝업을 열고, 표시된
+          연결코드를 입력하세요.
         </p>
         <a
           className="mt-4 inline-flex rounded-lg border border-zinc-600 px-3 py-2 text-sm hover:bg-zinc-800"
@@ -447,6 +446,14 @@ const ConnectionForm = () => {
           target="_blank"
         >
           Netflix 유저 스크립트 설치
+        </a>
+        <a
+          className="mt-4 ml-2 inline-flex rounded-lg border border-zinc-600 px-3 py-2 text-sm hover:bg-zinc-800"
+          href="https://gist.github.com/joyfuI/5898be2770fb1eac003f9abb164b7a08/raw/youtube-playback-info-popup.user.js"
+          rel="noreferrer"
+          target="_blank"
+        >
+          YouTube 유저 스크립트 설치
         </a>
         <p className="mt-2 text-xs text-zinc-400">
           <a
@@ -502,12 +509,12 @@ const ConnectionForm = () => {
           </button>
         </div>
         <p className="mt-3 text-sm text-zinc-300">
-          OBS 권장 크기: 너비 680px · 높이 110px
+          소스 권장 크기: 너비 680px · 높이 110px
         </p>
         <p className="mt-2 text-xs leading-relaxed text-zinc-400">
           재생정보를 보내는 동안 외부연결 팝업을 열어 두세요. 같은 탭에서는
           새로고침해도 연결코드가 유지됩니다. 재발급 버튼은 원본 페이지를
-          새로고침하며, 이후 새 연결코드로 OBS URL을 갱신해야 합니다.
+          새로고침하며, 이후 새 연결코드로 소스 URL을 갱신해야 합니다.
         </p>
         <p className="mt-3 min-h-5 text-sm text-sky-300" role="status">
           {message}

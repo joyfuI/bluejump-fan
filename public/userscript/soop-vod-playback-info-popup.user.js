@@ -22,32 +22,9 @@
 
   const pageWindow = unsafeWindow;
 
-  let infoWindow = null;
-  let updateTimer = null;
-
-  // 같은 탭에서는 새로고침해도 OBS URL을 계속 재사용한다.
-  const externalPeerIdKey = 'soop-vod-playback-info-popup:peer-id';
-  let externalPeerId = crypto.randomUUID();
-  try {
-    externalPeerId =
-      pageWindow.sessionStorage.getItem(externalPeerIdKey) || externalPeerId;
-    pageWindow.sessionStorage.setItem(externalPeerIdKey, externalPeerId);
-  } catch (error) {
-    console.warn('[SOOP VOD INFO] 연결코드 저장 실패 · 메모리에서 유지', error);
-  }
-  const turnApi = 'https://soop-chat-api.joyfui.workers.dev/turn';
-  let connectionWindow = null;
-  let externalPeer = null;
-  const externalConnections = new Map();
-  let sendTimer = null;
-  let retryTimer = null;
-  let attemptTimer = null;
-  let turnRequest = null;
-  let connectionGeneration = 0;
-
-  // ============================================================
-  // VOD 제목 가져오기
-  // ============================================================
+  const serviceName = 'SOOP VOD';
+  const serviceId = 'soop-vod';
+  const observerOptions = { childList: true, subtree: true };
 
   function getVodTitle() {
     const titleElement = document.querySelector(
@@ -65,415 +42,15 @@
     ).trim();
   }
 
-  // ============================================================
-  // 메인 video 요소 찾기
-  // ============================================================
-
   function getMainVideo() {
     const videos = [...document.querySelectorAll('video')];
 
-    if (videos.length === 0) {
-      return null;
-    }
-
-    // video가 여러 개라면 화면상 가장 큰 것을 메인 플레이어로 간주
-    videos.sort((a, b) => {
-      const areaA = a.clientWidth * a.clientHeight;
-
-      const areaB = b.clientWidth * b.clientHeight;
-
-      return areaB - areaA;
-    });
-
+    // 플레이어가 여럿이면 화면에서 가장 큰 영상을 사용한다.
+    videos.sort(
+      (a, b) => b.clientWidth * b.clientHeight - a.clientWidth * a.clientHeight,
+    );
     return videos[0];
   }
-
-  // ============================================================
-  // 초 → HH:MM:SS
-  // ============================================================
-
-  function formatTime(seconds) {
-    if (!Number.isFinite(seconds)) {
-      return '--:--:--';
-    }
-
-    seconds = Math.max(0, Math.floor(seconds));
-
-    const hours = Math.floor(seconds / 3600);
-
-    const minutes = Math.floor((seconds % 3600) / 60);
-
-    const secs = seconds % 60;
-
-    return [
-      String(hours).padStart(2, '0'),
-      String(minutes).padStart(2, '0'),
-      String(secs).padStart(2, '0'),
-    ].join(':');
-  }
-
-  // ============================================================
-  // 팝업 내용 갱신
-  // ============================================================
-
-  function updateInfo() {
-    if (!infoWindow || infoWindow.closed) {
-      stopUpdate();
-      return;
-    }
-
-    const video = getMainVideo();
-
-    let currentTime = 0;
-    let duration = 0;
-    let progress = 0;
-
-    if (video) {
-      if (Number.isFinite(video.currentTime)) {
-        currentTime = video.currentTime;
-      }
-
-      if (Number.isFinite(video.duration)) {
-        duration = video.duration;
-      }
-
-      if (duration > 0) {
-        progress = currentTime / duration;
-      }
-    }
-
-    progress = Math.max(0, Math.min(1, progress));
-
-    const popupDocument = infoWindow.document;
-
-    const titleElement = popupDocument.querySelector('#vod-title');
-
-    const timeElement = popupDocument.querySelector('#vod-time');
-
-    const progressFill = popupDocument.querySelector('#progress-fill');
-
-    const progressThumb = popupDocument.querySelector('#progress-thumb');
-
-    // 제목
-    if (titleElement) {
-      const title = getVodTitle();
-
-      titleElement.textContent = title;
-
-      titleElement.title = title;
-    }
-
-    // 시간
-    if (timeElement) {
-      timeElement.textContent = `${formatTime(currentTime)} / ${formatTime(duration)}`;
-    }
-
-    // 재생 완료 영역
-    if (progressFill) {
-      progressFill.style.width = `${progress * 100}%`;
-    }
-
-    // 현재 위치
-    if (progressThumb) {
-      progressThumb.style.left = `${progress * 100}%`;
-    }
-  }
-
-  // ============================================================
-  // 갱신 타이머
-  // ============================================================
-
-  function startUpdate() {
-    stopUpdate();
-
-    updateInfo();
-
-    updateTimer = setInterval(updateInfo, 500);
-  }
-
-  function stopUpdate() {
-    if (updateTimer !== null) {
-      clearInterval(updateTimer);
-      updateTimer = null;
-    }
-  }
-
-  // ============================================================
-  // 팝업 UI
-  // ============================================================
-
-  function buildPopup(win) {
-    win.document.title = 'SOOP VOD 재생정보';
-
-    win.document.head.innerHTML = `
-            <meta charset="UTF-8">
-
-            <style>
-                * {
-                    box-sizing: border-box;
-                }
-
-                html,
-                body {
-                    width: 100%;
-                    height: 100%;
-
-                    margin: 0;
-                    padding: 0;
-
-                    overflow: hidden;
-
-                    background: #17181c;
-                    color: #f5f5f5;
-
-                    font-family:
-                        Pretendard,
-                        "Noto Sans KR",
-                        -apple-system,
-                        BlinkMacSystemFont,
-                        "Segoe UI",
-                        sans-serif;
-                }
-
-
-                body {
-                    display: flex;
-                    align-items: center;
-
-                    /*
-                     * 팝업 내부는 표시 전용
-                     */
-                    pointer-events: none;
-                    user-select: none;
-                }
-
-
-                /* ================================================
-                   전체 영역
-                   ================================================ */
-
-                #vod-info {
-                    width: 100%;
-
-                    padding:
-                        16px
-                        22px
-                        17px;
-                }
-
-
-                /* ================================================
-                   제목 / 시간
-                   ================================================ */
-
-                #info-row {
-                    display: flex;
-                    align-items: center;
-
-                    width: 100%;
-
-                    gap: 24px;
-
-                    margin-bottom: 14px;
-                }
-
-
-                #vod-title {
-                    flex: 1;
-                    min-width: 0;
-
-                    overflow: hidden;
-
-                    white-space: nowrap;
-                    text-overflow: ellipsis;
-
-                    font-size: 17px;
-                    font-weight: 650;
-                    line-height: 1.3;
-                }
-
-
-                #vod-time {
-                    flex: 0 0 auto;
-
-                    white-space: nowrap;
-
-                    color: #dddddd;
-
-                    font-family:
-                        "SFMono-Regular",
-                        Consolas,
-                        "Liberation Mono",
-                        monospace;
-
-                    font-size: 17px;
-                    font-weight: 600;
-
-                    font-variant-numeric:
-                        tabular-nums;
-                }
-
-
-                /* ================================================
-                   진행바
-                   ================================================ */
-
-                #progress-area {
-                    display: flex;
-                    align-items: center;
-
-                    width: 100%;
-                    height: 16px;
-                }
-
-
-                #progress-track {
-                    position: relative;
-
-                    width: 100%;
-                    height: 5px;
-
-                    background: #45474f;
-
-                    border-radius: 999px;
-                }
-
-
-                #progress-fill {
-                    position: absolute;
-
-                    left: 0;
-                    top: 0;
-
-                    width: 0%;
-                    height: 100%;
-
-                    background: #ffffff;
-
-                    border-radius: 999px;
-                }
-
-
-                #progress-thumb {
-                    position: absolute;
-
-                    left: 0%;
-                    top: 50%;
-
-                    width: 13px;
-                    height: 13px;
-
-                    transform:
-                        translate(-50%, -50%);
-
-                    background: #ffffff;
-
-                    border-radius: 50%;
-
-                    box-shadow:
-                        0 1px 4px
-                        rgba(0, 0, 0, 0.5);
-                }
-            </style>
-        `;
-
-    win.document.body.innerHTML = `
-            <div id="vod-info">
-
-                <div id="info-row">
-
-                    <div id="vod-title">
-                        제목 불러오는 중...
-                    </div>
-
-                    <div id="vod-time">
-                        --:--:-- / --:--:--
-                    </div>
-
-                </div>
-
-
-                <div id="progress-area">
-
-                    <div id="progress-track">
-
-                        <div id="progress-fill"></div>
-
-                        <div id="progress-thumb"></div>
-
-                    </div>
-
-                </div>
-
-            </div>
-        `;
-
-    // 팝업이 닫히면 타이머 정리
-    win.addEventListener('pagehide', () => {
-      stopUpdate();
-
-      if (infoWindow === win) {
-        infoWindow = null;
-      }
-    });
-  }
-
-  // ============================================================
-  // 재생정보 팝업 열기
-  // ============================================================
-
-  async function openInfoWindow() {
-    // 이미 열려 있으면 기존 창 사용
-    if (infoWindow && !infoWindow.closed) {
-      infoWindow.focus?.();
-      updateInfo();
-
-      return;
-    }
-
-    // --------------------------------------------------------
-    // Document Picture-in-Picture
-    // --------------------------------------------------------
-
-    if (pageWindow.documentPictureInPicture) {
-      try {
-        infoWindow = await pageWindow.documentPictureInPicture.requestWindow({
-          width: 680,
-          height: 110,
-        });
-      } catch (error) {
-        console.warn('[SOOP VOD INFO] Document PiP 열기 실패', error);
-      }
-    }
-
-    // --------------------------------------------------------
-    // Document PiP 미지원 시 일반 팝업
-    // --------------------------------------------------------
-
-    if (!infoWindow) {
-      infoWindow = pageWindow.open(
-        '',
-        'soopVodInfo',
-        ['width=680', 'height=140', 'resizable=yes', 'scrollbars=no'].join(','),
-      );
-    }
-
-    if (!infoWindow) {
-      alert(
-        '재생정보 창을 열 수 없습니다.\n' +
-          '브라우저의 팝업 차단 설정을 확인해주세요.',
-      );
-
-      return;
-    }
-
-    buildPopup(infoWindow);
-    startUpdate();
-  }
-
-  // ============================================================
-  // 외부 연결 관리 (수신 페이지와 메시지 형식을 함께 유지)
-  // ============================================================
 
   function getPlaybackInfo() {
     const video = getMainVideo();
@@ -488,6 +65,163 @@
     };
   }
 
+  function getButtonParent() {
+    return document.querySelector('.broadcast_information .column[number="2"]');
+  }
+
+  function mountButtons(parent, buttons) {
+    buttons.style.marginLeft = '10px';
+    parent.appendChild(buttons);
+  }
+
+  // 공통 코드 (세 유저스크립트에서 동일하게 유지)
+  const logPrefix = `[${serviceName} INFO]`;
+  let infoWindow = null;
+  let updateTimer = null;
+
+  // 같은 탭에서는 새로고침해도 소스 URL을 계속 재사용한다.
+  const externalPeerIdKey = `${serviceId}-playback-info-popup:peer-id`;
+  let externalPeerId = crypto.randomUUID();
+  try {
+    externalPeerId =
+      pageWindow.sessionStorage.getItem(externalPeerIdKey) || externalPeerId;
+    pageWindow.sessionStorage.setItem(externalPeerIdKey, externalPeerId);
+  } catch (error) {
+    console.warn(`${logPrefix} 연결코드 저장 실패 · 메모리에서 유지`, error);
+  }
+  const turnApi = 'https://soop-chat-api.joyfui.workers.dev/turn';
+  let connectionWindow = null;
+  let externalPeer = null;
+  const externalConnections = new Map();
+  let retryTimer = null;
+  let attemptTimer = null;
+  let turnRequest = null;
+  let connectionGeneration = 0;
+
+  // 두 창이 열려 있어도 한 번만 읽은 재생정보를 함께 사용한다.
+  function updatePlayback() {
+    if (infoWindow?.closed) stopInfoWindow();
+    if (connectionWindow?.closed) stopExternalConnection();
+    if (!infoWindow && !connectionWindow) return;
+
+    const info = getPlaybackInfo();
+    if (infoWindow) updateInfo(info);
+    if (connectionWindow) sendPlaybackInfo(info);
+  }
+
+  function syncUpdateTimer() {
+    if (infoWindow || connectionWindow) {
+      updateTimer ??= setInterval(updatePlayback, 500);
+    } else {
+      clearInterval(updateTimer);
+      updateTimer = null;
+    }
+  }
+
+  // Trusted Types가 적용된 페이지에서도 팝업을 만들 수 있게 DOM 요소를 직접 생성한다.
+  function append(parent, tag, properties) {
+    const node = parent.ownerDocument.createElement(tag);
+    Object.assign(node, properties);
+    parent.appendChild(node);
+    return node;
+  }
+
+  function formatTime(seconds) {
+    return [
+      Math.floor(seconds / 3600),
+      Math.floor(seconds / 60) % 60,
+      Math.floor(seconds % 60),
+    ]
+      .map((value) => String(value).padStart(2, '0'))
+      .join(':');
+  }
+
+  function updateInfo(info) {
+    const doc = infoWindow.document;
+    const { title, currentTime, duration } = info;
+    const progress = duration ? Math.min(1, currentTime / duration) * 100 : 0;
+    const titleElement = doc.querySelector('#vod-title');
+    titleElement.textContent = title;
+    titleElement.title = title;
+    doc.querySelector('#vod-time').textContent =
+      `${formatTime(currentTime)} / ${formatTime(duration)}`;
+    doc.querySelector('#progress-fill').style.width = `${progress}%`;
+  }
+
+  function buildInfoPopup(win) {
+    const { body, head } = win.document;
+    win.document.title = `${serviceName} 재생정보`;
+    append(head, 'style', {
+      textContent: `
+      body { margin: 0; height: 100vh; display: flex; flex-direction: column;
+        justify-content: center; padding: 0 22px; overflow: hidden; background: #17181c;
+        color: #f5f5f5; font: 650 17px/1.3 Pretendard, "Noto Sans KR", -apple-system,
+          BlinkMacSystemFont, "Segoe UI", sans-serif; pointer-events: none; user-select: none; }
+      #info-row { display: flex; align-items: center; gap: 24px; white-space: nowrap; }
+      #vod-title { flex: 1; overflow: hidden; text-overflow: ellipsis; }
+      #vod-time { color: #ddd; font: 600 17px "SFMono-Regular", Consolas,
+          "Liberation Mono", monospace; font-variant-numeric: tabular-nums; }
+      #progress-track { height: 5px; margin: 19px 0 6px; border-radius: 999px; background: #45474f; }
+      #progress-fill { position: relative; height: 100%; border-radius: inherit; background: white; }
+      #progress-fill::after { content: ""; position: absolute; right: 0; top: 50%; width: 13px;
+        height: 13px; transform: translate(50%,-50%); border-radius: 50%; background: white;
+        box-shadow: 0 1px 4px rgba(0,0,0,.5); }
+    `,
+    });
+    const row = append(body, 'div', { id: 'info-row' });
+    append(row, 'div', { id: 'vod-title' });
+    append(row, 'div', { id: 'vod-time' });
+    const track = append(body, 'div', { id: 'progress-track' });
+    append(track, 'div', { id: 'progress-fill' });
+  }
+
+  function stopInfoWindow() {
+    infoWindow = null;
+    syncUpdateTimer();
+  }
+
+  async function openInfoWindow() {
+    if (infoWindow && !infoWindow.closed) {
+      infoWindow.focus?.();
+      updateInfo(getPlaybackInfo());
+      return;
+    }
+    let win;
+    if (pageWindow.documentPictureInPicture) {
+      try {
+        win = await pageWindow.documentPictureInPicture.requestWindow({
+          width: 680,
+          height: 110,
+        });
+      } catch (error) {
+        console.warn(`${logPrefix} Document PiP 열기 실패`, error);
+      }
+    }
+    win ??= pageWindow.open(
+      '',
+      '_blank',
+      'width=680,height=140,resizable=yes,scrollbars=no',
+    );
+    if (!win) {
+      alert(
+        '재생정보 창을 열 수 없습니다.\n브라우저의 팝업 차단 설정을 확인해주세요.',
+      );
+      return;
+    }
+    buildInfoPopup(win);
+    infoWindow = win;
+    win.addEventListener(
+      'pagehide',
+      () => {
+        if (infoWindow === win) stopInfoWindow();
+      },
+      { once: true },
+    );
+    syncUpdateTimer();
+    updateInfo(getPlaybackInfo());
+  }
+
+  // 외부 연결 관리 (기존 수신 페이지와 메시지 형식을 함께 유지)
   function updateConnectionStatus(message) {
     if (!connectionWindow || connectionWindow.closed) return;
     const count = [...externalConnections.keys()].filter(
@@ -524,9 +258,9 @@
   }
 
   function stopExternalConnection() {
-    clearInterval(sendTimer);
-    sendTimer = null;
+    connectionWindow = null;
     destroyExternalPeer();
+    syncUpdateTimer();
   }
 
   function retryExternalConnection(message) {
@@ -544,19 +278,17 @@
     }, 3000);
   }
 
-  function sendPlaybackInfo(target) {
+  function sendPlaybackInfo(info, target) {
     if (!connectionWindow || connectionWindow.closed) {
       stopExternalConnection();
-      connectionWindow = null;
       return;
     }
-    const info = getPlaybackInfo();
     for (const connection of target ? [target] : externalConnections.keys()) {
       if (!connection.open) continue;
       try {
         connection.send(info);
       } catch (error) {
-        console.warn('[SOOP VOD INFO] 재생정보 송신 실패', error);
+        console.warn(`${logPrefix} 재생정보 송신 실패`, error);
         connection.close();
       }
     }
@@ -589,7 +321,7 @@
   }
 
   async function requestExternalIceServers() {
-    // SOOP의 Origin은 TURN API의 CORS 허용 대상이 아니므로 GM 요청을 사용한다.
+    // 페이지의 CORS 설정과 무관하게 기존 TURN API를 사용한다.
     const request = GM.xmlHttpRequest({
       method: 'GET',
       url: turnApi,
@@ -620,7 +352,7 @@
       peer.options.config.iceServers = iceServers;
     } catch (error) {
       if (externalPeer !== peer || generation !== connectionGeneration) return;
-      console.warn('[SOOP VOD INFO] TURN 재발급 실패', error);
+      console.warn(`${logPrefix} TURN 재발급 실패`, error);
     }
   }
 
@@ -673,7 +405,7 @@
           if (externalPeer !== peer || !externalConnections.has(connection))
             return;
           clearTimeout(timeout);
-          sendPlaybackInfo(connection);
+          sendPlaybackInfo(getPlaybackInfo(), connection);
           updateConnectionStatus();
         });
         connection.on('close', remove);
@@ -689,7 +421,7 @@
       });
       peer.on('error', (error) => {
         if (externalPeer !== peer) return;
-        console.warn('[SOOP VOD INFO] 외부 연결 오류', error);
+        console.warn(`${logPrefix} 외부 연결 오류`, error);
         retryExternalConnection(
           error.type === 'unavailable-id'
             ? '연결코드 사용 중 · 다른 탭을 닫거나 재발급하세요'
@@ -702,58 +434,60 @@
       });
     } catch (error) {
       if (generation !== connectionGeneration) return;
-      console.warn('[SOOP VOD INFO] 외부 연결 준비 실패', error);
+      console.warn(`${logPrefix} 외부 연결 준비 실패`, error);
       retryExternalConnection('연결 준비 실패 · 재시도 중');
     }
   }
 
-  function openConnectionWindow() {
-    if (connectionWindow && !connectionWindow.closed) {
-      connectionWindow.focus();
-      return;
-    }
-    stopExternalConnection();
-    const win = pageWindow.open(
-      '',
-      'soopVodExternalConnection',
-      'width=380,height=200,resizable=yes,scrollbars=no',
-    );
-    if (!win) {
-      alert(
-        '외부연결 창을 열 수 없습니다.\n브라우저의 팝업 차단 설정을 확인해주세요.',
-      );
-      return;
-    }
-    connectionWindow = win;
-    win.document.title = 'SOOP VOD 외부연결';
-    win.document.head.innerHTML = `
-            <meta charset="UTF-8">
-            <style>
-                * { box-sizing: border-box; }
-                body { margin: 0; padding: 14px; background: #17181c; color: #f5f5f5;
-                    font: 14px/1.5 Pretendard, "Noto Sans KR", sans-serif; }
-                label { display: block; margin-bottom: 8px; font-weight: 600; }
-                .code-row { display: flex; gap: 8px; }
-                input { flex: 1; min-width: 0; padding: 8px; border: 1px solid #45474f;
-                    border-radius: 5px; background: #202126; color: #fff; font: 12px monospace; }
-                button { padding: 8px 12px; border: 1px solid #45474f; border-radius: 5px;
-                    background: #303138; color: #fff; cursor: pointer; }
-                button:disabled { opacity: .5; cursor: default; }
-                #connection-status { margin-top: 16px; }
-                p { color: #aaa; font-size: 12px; }
-            </style>`;
-    win.document.body.innerHTML = `
-            <label for="connection-code">연결코드</label>
-            <div class="code-row">
-                <input id="connection-code" readonly>
-                <button id="copy-code" type="button" disabled>복사</button>
-                <button id="regenerate-code" type="button">재발급</button>
-            </div>
-            <div id="connection-status" role="status">연결 준비 중...</div>
-            <p>재생정보를 보내는 동안 이 창을 열어 두세요.<br>새로고침해도 연결코드는 유지됩니다.<br>재발급하면 원본 페이지가 새로고침되며 OBS URL 갱신이 필요합니다.</p>`;
-    const codeInput = win.document.querySelector('#connection-code');
-    const copyButton = win.document.querySelector('#copy-code');
-    codeInput.value = externalPeerId;
+  function buildConnectionPopup(win) {
+    win.document.title = `${serviceName} 외부연결`;
+    const { head, body } = win.document;
+    append(head, 'style', {
+      textContent: `
+      * { box-sizing: border-box; }
+      body { margin: 0; padding: 14px; background: #17181c; color: #f5f5f5;
+        font: 14px/1.5 Pretendard, "Noto Sans KR", sans-serif; }
+      label { display: block; margin-bottom: 8px; font-weight: 600; }
+      .code-row { display: flex; gap: 8px; }
+      input { flex: 1; min-width: 0; padding: 8px; border: 1px solid #45474f;
+        border-radius: 5px; background: #202126; color: #fff; font: 12px monospace; }
+      button { padding: 8px 12px; border: 1px solid #45474f; border-radius: 5px;
+        background: #303138; color: #fff; cursor: pointer; }
+      button:disabled { opacity: .5; cursor: default; }
+      #connection-status { margin-top: 16px; }
+      p { color: #aaa; font-size: 12px; white-space: pre-line; }
+    `,
+    });
+    append(body, 'label', {
+      htmlFor: 'connection-code',
+      textContent: '연결코드',
+    });
+    const row = append(body, 'div', { className: 'code-row' });
+    const codeInput = append(row, 'input', {
+      id: 'connection-code',
+      readOnly: true,
+      value: externalPeerId,
+    });
+    const copyButton = append(row, 'button', {
+      id: 'copy-code',
+      type: 'button',
+      disabled: true,
+      textContent: '복사',
+    });
+    const regenerateButton = append(row, 'button', {
+      id: 'regenerate-code',
+      type: 'button',
+      textContent: '재발급',
+    });
+    append(body, 'div', {
+      id: 'connection-status',
+      role: 'status',
+      textContent: '연결 준비 중...',
+    });
+    append(body, 'p', {
+      textContent:
+        '재생정보를 보내는 동안 이 창을 열어 두세요.\n새로고침해도 연결코드는 유지됩니다.\n재발급하면 원본 페이지가 새로고침되며 소스 URL 갱신이 필요합니다.',
+    });
     copyButton.addEventListener('click', async () => {
       try {
         if (win.navigator.clipboard) {
@@ -764,151 +498,128 @@
         }
         if (!win.closed) copyButton.textContent = '복사됨';
       } catch (error) {
-        console.warn('[SOOP VOD INFO] 연결코드 복사 실패', error);
+        console.warn(`${logPrefix} 연결코드 복사 실패`, error);
         if (!win.closed) {
           codeInput.select();
           win.alert('복사하지 못했습니다. 연결코드를 직접 복사해주세요.');
         }
       }
     });
-    win.document
-      .querySelector('#regenerate-code')
-      .addEventListener('click', () => {
-        try {
-          pageWindow.sessionStorage.removeItem(externalPeerIdKey);
-        } catch (error) {
-          console.warn('[SOOP VOD INFO] 연결코드 재발급 실패', error);
-          win.alert(
-            '연결코드를 재발급하지 못했습니다. 브라우저의 저장소 설정을 확인해주세요.',
-          );
-          return;
-        }
-        pageWindow.location.reload();
-      });
+    regenerateButton.addEventListener('click', () => {
+      try {
+        pageWindow.sessionStorage.removeItem(externalPeerIdKey);
+      } catch (error) {
+        console.warn(`${logPrefix} 연결코드 재발급 실패`, error);
+        win.alert(
+          '연결코드를 재발급하지 못했습니다. 브라우저의 저장소 설정을 확인해주세요.',
+        );
+        return;
+      }
+      pageWindow.location.reload();
+    });
+  }
+
+  function openConnectionWindow() {
+    if (connectionWindow && !connectionWindow.closed) {
+      connectionWindow.focus();
+      return;
+    }
+    if (connectionWindow) stopExternalConnection();
+    const win = pageWindow.open(
+      '',
+      '_blank',
+      'width=380,height=200,resizable=yes,scrollbars=no',
+    );
+    if (!win) {
+      alert(
+        '외부연결 창을 열 수 없습니다.\n브라우저의 팝업 차단 설정을 확인해주세요.',
+      );
+      return;
+    }
+    buildConnectionPopup(win);
+    connectionWindow = win;
     win.addEventListener(
       'pagehide',
       () => {
-        if (connectionWindow !== win) return;
-        connectionWindow = null;
-        stopExternalConnection();
+        if (connectionWindow === win) stopExternalConnection();
       },
       { once: true },
     );
-    sendTimer = setInterval(sendPlaybackInfo, 500);
+    syncUpdateTimer();
     void startExternalConnection();
   }
 
-  // ============================================================
-  // 제목 영역에 팝업 버튼 추가
-  // ============================================================
-
-  function addOpenButton(id, label, onClick) {
-    // 이미 추가된 경우
-    if (document.querySelector(`#${id}`)) {
-      return;
-    }
-
-    /*
-     * VOD 제목이 들어있는 영역
-     *
-     * 제목 영역 안에 넣기 때문에
-     * 영상 위를 가리지 않고,
-     * 전체화면에서도 나타나지 않음.
-     */
-    const titleArea = document.querySelector(
-      '.broadcast_information .column[number="2"]',
+  function updateButtons() {
+    const group = document.querySelector(
+      `#${serviceId}-playback-popup-buttons`,
     );
-
-    // 아직 SOOP 페이지가 로딩 중인 경우
-    if (!titleArea) {
+    const parent = getButtonParent();
+    if (
+      group &&
+      group.parentNode === parent &&
+      group.querySelectorAll('button').length === 2
+    )
       return;
-    }
+    group?.remove();
+    if (!parent) return;
 
-    const button = document.createElement('button');
-
-    button.id = id;
-
-    button.type = 'button';
-
-    button.textContent = label;
-
-    Object.assign(button.style, {
-      marginLeft: id === 'soop-vod-external-popup-button' ? '4px' : '10px',
-
-      padding: '4px 9px',
-
-      background: '#202126',
-      color: '#ffffff',
-
-      border: '1px solid rgba(255,255,255,0.2)',
-
-      borderRadius: '5px',
-
-      fontSize: '12px',
-      fontWeight: '600',
-
-      lineHeight: '1.4',
-
-      cursor: 'pointer',
-
+    const buttons = document.createElement('span');
+    buttons.id = `${serviceId}-playback-popup-buttons`;
+    buttons.setAttribute('role', 'group');
+    buttons.setAttribute('aria-label', '재생정보 도구');
+    Object.assign(buttons.style, {
+      display: 'inline-flex',
+      alignItems: 'center',
+      flexShrink: '0',
       verticalAlign: 'middle',
-
-      whiteSpace: 'nowrap',
+      gap: '4px',
     });
-
-    button.addEventListener('mouseenter', () => {
-      button.style.background = '#303138';
-    });
-
-    button.addEventListener('mouseleave', () => {
-      button.style.background = '#202126';
-    });
-
-    button.addEventListener('click', onClick);
-
-    titleArea.appendChild(button);
+    for (const [type, textContent, open] of [
+      ['info', '재생정보 팝업', openInfoWindow],
+      ['external', '외부연결 팝업', openConnectionWindow],
+    ]) {
+      const button = append(buttons, 'button', {
+        id: `${serviceId}-${type}-popup-button`,
+        type: 'button',
+        textContent,
+      });
+      Object.assign(button.style, {
+        padding: '4px 9px',
+        background: '#202126',
+        color: '#fff',
+        border: '1px solid rgba(255,255,255,.2)',
+        borderRadius: '5px',
+        font: '600 12px/1.4 sans-serif',
+        cursor: 'pointer',
+        whiteSpace: 'nowrap',
+      });
+      button.addEventListener('mouseenter', () => {
+        button.style.background = '#303138';
+      });
+      button.addEventListener('mouseleave', () => {
+        button.style.background = '#202126';
+      });
+      button.addEventListener('click', (event) => {
+        event.stopPropagation();
+        void open();
+      });
+      button.addEventListener('keydown', (event) => event.stopPropagation());
+      button.addEventListener('keyup', (event) => event.stopPropagation());
+    }
+    mountButtons(parent, buttons);
   }
 
-  function addOpenButtons() {
-    addOpenButton(
-      'soop-vod-info-popup-button',
-      '재생정보 팝업',
-      openInfoWindow,
-    );
-    addOpenButton(
-      'soop-vod-external-popup-button',
-      '외부연결 팝업',
-      openConnectionWindow,
-    );
-    const local = document.querySelector('#soop-vod-info-popup-button');
-    const external = document.querySelector('#soop-vod-external-popup-button');
-    if (local && external && local.nextElementSibling !== external)
-      local.after(external);
-  }
-
-  // ============================================================
-  // 시작
-  // ============================================================
-
-  addOpenButtons();
+  // 사이트가 제목이나 조작부를 다시 그리면 버튼을 복구한다.
+  updateButtons();
+  const observer = new MutationObserver(updateButtons);
+  observer.observe(document.documentElement, observerOptions);
 
   pageWindow.addEventListener('pagehide', () => {
-    const win = connectionWindow;
-    connectionWindow = null;
+    const local = infoWindow;
+    const external = connectionWindow;
+    infoWindow = null;
     stopExternalConnection();
-    win?.close();
-  });
-
-  /*
-   * SOOP 페이지가 동적으로 DOM을 다시 생성할 수 있으므로
-   * 제목 영역이 나타나거나 버튼이 사라지면 다시 추가.
-   */
-  const observer = new MutationObserver(() => {
-    addOpenButtons();
-  });
-
-  observer.observe(document.documentElement, {
-    childList: true,
-    subtree: true,
+    local?.close();
+    external?.close();
   });
 })();

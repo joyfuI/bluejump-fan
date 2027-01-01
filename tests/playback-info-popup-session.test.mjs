@@ -14,13 +14,13 @@ function createStorage() {
   };
 }
 
-function createSender(source, sessionStorage) {
+function createSender(source, sessionStorage, readInfo) {
   const pageEvents = new Map();
-  const timers = new Set();
+  const timers = new Map();
   const state = { peers: [], popups: [], alerts: [], warnings: [], reloads: 0 };
   let timerId = 0;
-  const schedule = () => {
-    timers.add(++timerId);
+  const schedule = (callback, delay) => {
+    timers.set(++timerId, { callback, delay });
     return timerId;
   };
   const pageWindow = {
@@ -36,25 +36,24 @@ function createSender(source, sessionStorage) {
     open() {
       const elements = new Map();
       const popupEvents = new Map();
+      function createElement() {
+        const listeners = new Map();
+        return {
+          ownerDocument: { createElement },
+          style: {},
+          appendChild(element) {
+            if (element.id) elements.set(`#${element.id}`, element);
+          },
+          addEventListener: (name, callback) => listeners.set(name, callback),
+          click: () => listeners.get('click')(),
+        };
+      }
       const popup = {
         closed: false,
         document: {
-          head: {},
-          body: {},
-          querySelector(selector) {
-            assert.ok(
-              this.body.innerHTML.includes(`id="${selector.slice(1)}"`),
-            );
-            if (!elements.has(selector)) {
-              const listeners = new Map();
-              elements.set(selector, {
-                addEventListener: (name, callback) =>
-                  listeners.set(name, callback),
-                click: () => listeners.get('click')(),
-              });
-            }
-            return elements.get(selector);
-          },
+          head: createElement(),
+          body: createElement(),
+          querySelector: (selector) => elements.get(selector),
         },
         navigator: {
           clipboard: {
@@ -75,6 +74,7 @@ function createSender(source, sessionStorage) {
     },
   };
   const context = {
+    readInfo,
     unsafeWindow: pageWindow,
     crypto: { randomUUID },
     console: { warn: (...args) => state.warnings.push(args) },
@@ -122,7 +122,9 @@ function createSender(source, sessionStorage) {
   runInNewContext(
     source.replace(
       /\}\)\(\);\s*$/,
-      'globalThis.openConnectionWindow = openConnectionWindow;\n})();',
+      `if (readInfo) getPlaybackInfo = readInfo;
+       Object.assign(globalThis, { openInfoWindow, openConnectionWindow });
+      })();`,
     ),
     context,
   );
@@ -130,6 +132,10 @@ function createSender(source, sessionStorage) {
     state,
     timers,
     hide: () => pageEvents.get('pagehide')(),
+    async openInfo() {
+      await context.openInfoWindow();
+      return state.popups.at(-1);
+    },
     async open() {
       context.openConnectionWindow();
       await new Promise(setImmediate);
@@ -141,16 +147,88 @@ function createSender(source, sessionStorage) {
   };
 }
 
-for (const service of ['soop-vod', 'netflix']) {
-  const source = readFileSync(
+const services = ['soop-vod', 'netflix', 'youtube'];
+const scripts = services.map((service) =>
+  readFileSync(
     new URL(
       `../public/userscript/${service}-playback-info-popup.user.js`,
       import.meta.url,
     ),
     'utf8',
-  );
+  ),
+);
+
+test('서비스별 처리 뒤의 팝업·송신 코드는 세 설치 파일에서 동일하다', () => {
+  const common = scripts.map((source) => {
+    const start = source.indexOf('  // 공통 코드');
+    assert.notEqual(start, -1);
+    return source.slice(start);
+  });
+  assert.equal(new Set(common).size, 1);
+});
+
+for (const [index, service] of services.entries()) {
+  const source = scripts[index];
   const codeOf = (popup) =>
     popup.document.querySelector('#connection-code').value;
+
+  test(`${service}: 두 창이 0.5초마다 한 번 읽은 정보를 공유하고 마지막 창이 닫히면 멈춘다`, async () => {
+    let reads = 0;
+    const sender = createSender(source, createStorage(), () => ({
+      title: '테스트 영상',
+      currentTime: ++reads,
+      duration: 100,
+    }));
+    assert.equal(sender.timers.size, 0);
+    const local = await sender.openInfo();
+    const external = await sender.open();
+    const peer = sender.state.peers[0];
+    const handlers = new Map();
+    const sent = [];
+    peer.handlers.get('connection')({
+      open: true,
+      on: (event, handler) => handlers.set(event, handler),
+      send: (info) => sent.push(info),
+      close() {},
+    });
+    handlers.get('open')();
+    assert.equal(sent.length, 1);
+    assert.equal(sender.timers.size, 1);
+    const [timer] = sender.timers.values();
+    assert.equal(timer.delay, 500);
+    const before = reads;
+    timer.callback();
+    assert.equal(reads, before + 1);
+    assert.equal(sent.length, 2);
+    assert.equal(sent[1].currentTime, reads);
+    assert.equal(
+      local.document.querySelector('#vod-time').textContent,
+      `00:00:0${reads} / 00:01:40`,
+    );
+    assert.equal(
+      local.document.querySelector('#progress-fill').style.width,
+      `${reads}%`,
+    );
+    external.close();
+    assert.equal(peer.destroyed, true);
+    assert.equal(sender.timers.size, 1);
+    timer.callback();
+    assert.equal(sent.length, 2);
+    assert.equal(reads, before + 2);
+    local.close();
+    assert.equal(sender.timers.size, 0);
+  });
+
+  test(`${service}: 재생정보 창을 먼저 닫아도 외부연결과 갱신 주기를 유지한다`, async () => {
+    const sender = createSender(source, createStorage());
+    const external = await sender.open();
+    const local = await sender.openInfo();
+    local.close();
+    assert.equal(sender.timers.size, 1);
+    assert.equal(sender.state.peers[0].destroyed, undefined);
+    external.close();
+    assert.equal(sender.timers.size, 0);
+  });
 
   test(`${service}: 새로고침 뒤 같은 연결코드를 등록하고 복사한다`, async () => {
     const storage = createStorage();
