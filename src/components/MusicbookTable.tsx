@@ -223,8 +223,8 @@ const MusicbookTable = ({ data, meta, isLoading }: MusicbookTableProps) => {
           onChange={handleChange}
           pagination={false}
           rowKey={rowKey}
+          scroll={{ x: 'max-content' }}
           size="small"
-          sticky
         />
       </div>
 

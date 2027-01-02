@@ -6,20 +6,6 @@ import { MEMBERS } from '@/data/constants';
 
 const items = [
   { key: 'live', label: <Link to="/live">라이브 모아보기</Link> },
-  // {
-  //   key: 'live',
-  //   label: (
-  //     <a
-  //       className="inline-flex items-center"
-  //       href="https://bluejump.co.kr/live"
-  //       rel="noreferrer"
-  //       target="_blank"
-  //     >
-  //       라이브 모아보기
-  //       <ExternalLink className="ml-1" size={16} />
-  //     </a>
-  //   ),
-  // },
   { key: 'calendar', label: <Link to="/calendar">캘린더 모아보기</Link> },
   { key: 'soop', label: <Link to="/soop">방송국글 모아보기</Link> },
   { key: 'cafe', label: <Link to="/cafe">카페글 모아보기</Link> },
@@ -189,7 +175,7 @@ const Header = () => {
   });
 
   return (
-    <Layout.Header className="flex sticky top-0 z-1 items-center gap-12">
+    <Layout.Header className="flex sticky top-0 z-10 items-center gap-12">
       <Link to="/">
         <Typography.Title className="m-0 text-white" level={4}>
           블루점프 팬사이트
